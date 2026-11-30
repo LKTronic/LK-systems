@@ -186,6 +186,7 @@ async function buildWorkbook(pendingProducts: any[]) {
     { key: "isBrandNewOriginal", width: 20 }, // K: Brand new & original (Yes/No)?
     { key: "supplierImage", width: 20 },      // L: Supplier image
     { key: "supplierNote", width: 32 },       // M: Supplier special note
+    { key: "requestedBy", width: 20 },        // N: Requested By
   ];
 
   const thinBorder = {
@@ -199,7 +200,7 @@ async function buildWorkbook(pendingProducts: any[]) {
   worksheet.getRow(1).height = 10;
 
   // Row 2: "Shipping costs are not required to be included, as we have our own freight forwarders in China."
-  worksheet.mergeCells("A2:M2");
+  worksheet.mergeCells("A2:N2");
   const row2Cell = worksheet.getCell("A2");
   row2Cell.value =
     "Shipping costs are not required to be included, as we have our own freight forwarders in China.";
@@ -208,7 +209,7 @@ async function buildWorkbook(pendingProducts: any[]) {
   worksheet.getRow(2).height = 24;
 
   // Row 3: "Kindly ensure that all details are confirmed"
-  worksheet.mergeCells("A3:M3");
+  worksheet.mergeCells("A3:N3");
   const row3Cell = worksheet.getCell("A3");
   row3Cell.value = "Kindly ensure that all details are confirmed";
   row3Cell.font = { name: "Segoe UI", size: 11, bold: true, color: { argb: "FF000000" } };
@@ -265,6 +266,7 @@ async function buildWorkbook(pendingProducts: any[]) {
     { col: 11, value: "Brand new & original (Yes/No)?" },
     { col: 12, value: "Supplier image" },
     { col: 13, value: "Supplier special note" },
+    { col: 14, value: "Requested By" },
   ];
 
   headerDefinitions.forEach((h) => {
@@ -406,8 +408,14 @@ async function buildWorkbook(pendingProducts: any[]) {
     cellM.font = { name: "Segoe UI", size: 9.5 };
     cellM.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
 
-    // Set borders for all 13 cells
-    for (let c = 1; c <= 13; c++) {
+    // Col N (14): Requested By (Author name)
+    const cellN = row.getCell(14);
+    cellN.value = p.author?.name || p.author?.username || "";
+    cellN.font = { name: "Segoe UI", size: 9.5 };
+    cellN.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+
+    // Set borders for all 14 cells
+    for (let c = 1; c <= 14; c++) {
       row.getCell(c).border = thinBorder;
     }
   }

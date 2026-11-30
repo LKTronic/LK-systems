@@ -204,6 +204,8 @@ export async function POST(request: NextRequest) {
             colMap.weight = colNumber;
           } else if (norm.includes("specialnote") || norm.includes("note")) {
             colMap.note = colNumber;
+          } else if (norm.includes("requestedby") || norm.includes("requestby") || norm.includes("addedby")) {
+            colMap.requestedBy = colNumber;
           }
         });
         break;

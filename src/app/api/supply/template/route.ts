@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
       { key: "isBrandNewOriginal", width: 20 }, // K: Brand new & original (Yes/No)?
       { key: "supplierImage", width: 20 },      // L: Supplier image
       { key: "supplierNote", width: 34 },       // M: Supplier special note
+      { key: "requestedBy", width: 20 },        // N: Requested By
     ];
 
     const thinBorder = {
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     worksheet.getRow(1).height = 10;
 
     // Row 2: Notice Banner 1
-    worksheet.mergeCells("A2:M2");
+    worksheet.mergeCells("A2:N2");
     const row2Cell = worksheet.getCell("A2");
     row2Cell.value =
       "Shipping costs are not required to be included, as we have our own freight forwarders in China.";
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
     worksheet.getRow(2).height = 24;
 
     // Row 3: Notice Banner 2
-    worksheet.mergeCells("A3:M3");
+    worksheet.mergeCells("A3:N3");
     const row3Cell = worksheet.getCell("A3");
     row3Cell.value = "Kindly ensure that all details are confirmed";
     row3Cell.font = { name: "Segoe UI", size: 11, bold: true, color: { argb: "FF1E293B" } };
@@ -112,6 +113,7 @@ export async function GET(request: NextRequest) {
       { col: 11, value: "Brand new & original (Yes/No)?" },
       { col: 12, value: "Supplier image" },
       { col: 13, value: "Supplier special note" },
+      { col: 14, value: "Requested By" },
     ];
 
     headerDefinitions.forEach((h) => {
@@ -151,6 +153,7 @@ export async function GET(request: NextRequest) {
         isBrandNewOriginal: "Yes",
         supplierImage: "",
         supplierNote: "Brand new original in tape & reel. In stock.",
+        requestedBy: "Kasun Perera",
       },
       {
         productName: "ESP32-WROOM-32D Wi-Fi + Bluetooth Module",
@@ -166,6 +169,7 @@ export async function GET(request: NextRequest) {
         isBrandNewOriginal: "Yes",
         supplierImage: "",
         supplierNote: "Factory sealed packaging.",
+        requestedBy: "Nuwan Silva",
       },
       {
         productName: "ATmega328P-PU DIP-28 Microchip",
@@ -181,6 +185,7 @@ export async function GET(request: NextRequest) {
         isBrandNewOriginal: "Yes",
         supplierImage: "",
         supplierNote: "Temporarily out of stock (Price 0 marks Price Not Available)",
+        requestedBy: "Kasun Perera",
       },
     ];
 
@@ -275,7 +280,13 @@ export async function GET(request: NextRequest) {
       cellM.font = { name: "Segoe UI", size: 9.5 };
       cellM.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
 
-      for (let c = 1; c <= 13; c++) {
+      // Col N: Requested By
+      const cellN = row.getCell(14);
+      cellN.value = item.requestedBy;
+      cellN.font = { name: "Segoe UI", size: 9.5 };
+      cellN.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+
+      for (let c = 1; c <= 14; c++) {
         row.getCell(c).border = thinBorder;
       }
     });
