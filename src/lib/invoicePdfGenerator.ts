@@ -14,6 +14,7 @@ export interface InvoicePdfData {
   registrationNo?: string | null;
   invoiceDate: string | Date;
   quotationRefNo?: string | null;
+  paymentMethod?: string | null;
   invoiceTo: string;
   preparedBy: string;
   totalAmount: number | string;
@@ -107,7 +108,7 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   const boxX = 114;
   const boxY = 60;
   const boxW = pageWidth - margin - boxX + 4;
-  const boxH = 26;
+  const boxH = 31;
   doc.setFillColor(244, 247, 250);
   doc.setDrawColor(100, 116, 139);
   doc.setLineWidth(0.3);
@@ -124,17 +125,21 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   doc.text(":", colonX, boxY + 6);
   doc.text(invoice.invoiceNo, valX, boxY + 6);
 
-  doc.text("Invoice Date", labelX, boxY + 12);
-  doc.text(":", colonX, boxY + 12);
-  doc.text(formatDateSlash(invoice.invoiceDate), valX, boxY + 12);
+  doc.text("Invoice Date", labelX, boxY + 11.5);
+  doc.text(":", colonX, boxY + 11.5);
+  doc.text(formatDateSlash(invoice.invoiceDate), valX, boxY + 11.5);
 
-  doc.text("Quotation Ref No", labelX, boxY + 18);
-  doc.text(":", colonX, boxY + 18);
-  doc.text(invoice.quotationRefNo ? `[${invoice.quotationRefNo}]` : "-", valX, boxY + 18);
+  doc.text("Quotation Ref No", labelX, boxY + 17);
+  doc.text(":", colonX, boxY + 17);
+  doc.text(invoice.quotationRefNo ? `[${invoice.quotationRefNo}]` : "-", valX, boxY + 17);
 
-  doc.text("Prepared by", labelX, boxY + 24);
-  doc.text(":", colonX, boxY + 24);
-  doc.text(`[${invoice.preparedBy}]`, valX, boxY + 24);
+  doc.text("Payment Method", labelX, boxY + 22.5);
+  doc.text(":", colonX, boxY + 22.5);
+  doc.text(invoice.paymentMethod?.trim() || "Full Payment", valX, boxY + 22.5);
+
+  doc.text("Prepared by", labelX, boxY + 28);
+  doc.text(":", colonX, boxY + 28);
+  doc.text(`[${invoice.preparedBy}]`, valX, boxY + 28);
 
   // INVOICE TO -
   doc.setFont("times", "bold");
