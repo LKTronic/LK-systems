@@ -285,12 +285,12 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   }
 
   doc.setFont("times", "bold");
-  doc.setFontSize(10.5);
+  doc.setFontSize(11.5);
   doc.setTextColor(15, 23, 42);
   doc.text("Customer Notes", margin + 4, notesY);
 
   doc.setFont("times", "normal");
-  doc.setFontSize(9.5);
+  doc.setFontSize(10.5);
   doc.text(noteLines, margin + 4, notesY + 7);
   doc.setFont("times", "normal");
   doc.setFontSize(9.5);
