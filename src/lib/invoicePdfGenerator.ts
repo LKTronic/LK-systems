@@ -221,8 +221,12 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   const noteLines = doc.splitTextToSize(notesText, pageWidth - (margin + 4) * 2);
   doc.text(noteLines, margin + 4, notesY + 7);
 
-  // Authorized by & Thank you
-  const sigY = Math.min(pageHeight - 42, notesY + 12 + noteLines.length * 4.5 + 18);
+  // Authorized by & Thank you anchored at bottom of page above footer
+  const sigY = pageHeight - 46;
+  if (notesY + 12 + noteLines.length * 4.5 > sigY - 8) {
+    doc.addPage();
+    applyLetterhead(doc, invoice.registrationNo, bgBase64);
+  }
   doc.setFont("times", "normal");
   doc.setFontSize(9.5);
   doc.text("...........................................", pageWidth - margin - 22, sigY, {
