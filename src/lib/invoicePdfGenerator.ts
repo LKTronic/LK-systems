@@ -21,6 +21,45 @@ export interface InvoicePdfData {
   items: InvoicePdfItem[];
 }
 
+async function loadImageAsBase64(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+function applyLetterhead(
+  doc: jsPDF,
+  registrationNo: string | null | undefined,
+  bgBase64: string | null
+) {
+  if (bgBase64) {
+    try {
+      doc.addImage(bgBase64, "JPEG", 0, 0, 210, 297, undefined, "FAST");
+    } catch (e) {
+      console.warn("Could not draw letterhead_bg.jpg:", e);
+    }
+  }
+
+  // Overlay Registration Number cleanly on the right side of the teal bar
+  const regNo = registrationNo?.trim() || "P-V 00336036";
+  doc.setFillColor(74, 144, 152);
+  doc.rect(142, 24.3, 58, 5.2, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.text(`REG NO - ${regNo}`, 198, 28, { align: "right" });
+}
+
 function formatMoney(val: number | string): string {
   const num = typeof val === "string" ? parseFloat(val) : val;
   if (isNaN(num)) return "Rs 0.00";
@@ -43,38 +82,22 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 15;
+  const margin = 18;
 
-  // Header Banner
-  doc.setFillColor(30, 58, 76); // Dark teal/slate
-  doc.rect(0, 0, pageWidth, 24, "F");
+  const bgBase64 = await loadImageAsBase64("/template_assets/letterhead_bg.jpg");
+  applyLetterhead(doc, invoice.registrationNo, bgBase64);
 
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(24);
-  doc.text("LK TRONICS", pageWidth / 2, 16, { align: "center" });
-
-  // Sub-banner
-  doc.setFillColor(53, 128, 138);
-  doc.rect(0, 24, pageWidth, 8, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.5);
-  doc.text("LK TRONICS, HIGH-LEVEL ROAD, HOMAGAMA, SRI LANKA.", margin, 29.5);
-  const regNo = invoice.registrationNo?.trim() || "P-V 00336036";
-  doc.text(`TEL : 011 4 215 515 | REG NO - ${regNo}`, pageWidth - margin, 29.5, {
-    align: "right",
-  });
-
-  // INVOICE Title
-  doc.setTextColor(100, 116, 139);
+  // INVOICE Title flanking the circular logo
+  doc.setTextColor(148, 163, 184);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
-  doc.text("INVOICE", margin + 12, 47);
+  doc.text("INVOICE", 36, 47);
+  doc.text("INVOICE", 124, 47);
 
-  // Meta Box (Top Right)
-  const boxX = 112;
-  const boxY = 53;
-  const boxW = pageWidth - margin - boxX;
+  // Meta Box (Top Right, below circular logo)
+  const boxX = 114;
+  const boxY = 56;
+  const boxW = pageWidth - margin - boxX + 4;
   const boxH = 26;
   doc.setFillColor(244, 247, 250);
   doc.setDrawColor(100, 116, 139);
@@ -82,11 +105,11 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   doc.rect(boxX, boxY, boxW, boxH, "FD");
 
   doc.setTextColor(15, 23, 42);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
+  doc.setFont("times", "normal");
+  doc.setFontSize(10);
 
   const labelX = boxX + 3;
-  const valX = boxX + 36;
+  const valX = boxX + 35;
   doc.text("Invoice No:", labelX, boxY + 6);
   doc.text(invoice.invoiceNo, valX, boxY + 6);
 
@@ -100,17 +123,17 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   doc.text(`[${invoice.preparedBy}]`, valX, boxY + 24);
 
   // INVOICE TO -
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
+  doc.setFont("times", "bold");
+  doc.setFontSize(11);
   doc.setTextColor(15, 23, 42);
-  doc.text("INVOICE TO -", margin + 5, 76);
+  doc.text("INVOICE TO -", margin + 4, 78);
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  const invoiceToLines = doc.splitTextToSize(invoice.invoiceTo || "", 85);
-  doc.text(invoiceToLines, margin + 5, 83);
+  doc.setFont("times", "normal");
+  doc.setFontSize(10.5);
+  const invoiceToLines = doc.splitTextToSize(invoice.invoiceTo || "", 82);
+  doc.text(invoiceToLines, margin + 4, 85);
 
-  const tableStartY = Math.max(95, 83 + invoiceToLines.length * 5 + 4);
+  const tableStartY = Math.max(96, 85 + invoiceToLines.length * 5 + 4);
 
   const bodyRows: any[] = invoice.items.map((item, idx) => [
     String(item.itemIndex ?? idx + 1),
@@ -135,24 +158,26 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
 
   autoTable(doc, {
     startY: tableStartY,
-    margin: { left: margin + 5, right: margin + 5 },
+    margin: { left: margin + 4, right: margin },
     head: [["No.", "Product/Service", "Quantity", "Unit Price", "Total Price"]],
     body: bodyRows,
     theme: "grid",
     headStyles: {
       fillColor: [255, 255, 255],
       textColor: [15, 23, 42],
+      font: "times",
       fontStyle: "normal",
       lineColor: [30, 41, 59],
       lineWidth: 0.3,
       halign: "center",
-      fontSize: 9.5,
+      fontSize: 10,
     },
     bodyStyles: {
       textColor: [15, 23, 42],
+      font: "times",
       lineColor: [30, 41, 59],
       lineWidth: 0.3,
-      fontSize: 9.5,
+      fontSize: 10,
       valign: "middle",
     },
     columnStyles: {
@@ -170,49 +195,37 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   let notesY = finalY + 12;
   if (notesY > pageHeight - 65) {
     doc.addPage();
-    notesY = 25;
+    applyLetterhead(doc, invoice.registrationNo, bgBase64);
+    notesY = 40;
   }
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
+  doc.setFont("times", "bold");
+  doc.setFontSize(10.5);
   doc.setTextColor(15, 23, 42);
-  doc.text("Customer Notes", margin + 5, notesY);
+  doc.text("Customer Notes", margin + 4, notesY);
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFont("times", "normal");
+  doc.setFontSize(9.5);
   const notesText =
     invoice.notes?.trim() ||
     "Goods once sold are not returnable or exchangeable unless covered under warranty.\nAny claims for defective goods must be made within 7 days of delivery.\nAs per company policy, cash refunds will not be issued under any circumstances.";
-  const noteLines = doc.splitTextToSize(notesText, pageWidth - (margin + 5) * 2);
-  doc.text(noteLines, margin + 5, notesY + 7);
+  const noteLines = doc.splitTextToSize(notesText, pageWidth - (margin + 4) * 2);
+  doc.text(noteLines, margin + 4, notesY + 7);
 
   // Authorized by & Thank you
-  const sigY = Math.min(pageHeight - 40, notesY + 12 + noteLines.length * 4.5 + 18);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.text("...........................................", pageWidth - margin - 25, sigY, {
+  const sigY = Math.min(pageHeight - 42, notesY + 12 + noteLines.length * 4.5 + 18);
+  doc.setFont("times", "normal");
+  doc.setFontSize(9.5);
+  doc.text("...........................................", pageWidth - margin - 22, sigY, {
     align: "center",
   });
-  doc.text("Authorized by", pageWidth - margin - 25, sigY + 5, {
+  doc.text("Authorized by", pageWidth - margin - 22, sigY + 5, {
     align: "center",
   });
 
-  doc.setFont("helvetica", "bolditalic");
-  doc.setFontSize(10);
+  doc.setFont("times", "bolditalic");
+  doc.setFontSize(10.5);
   doc.text("Thank you for doing business with us!", margin + 32, sigY + 12);
-
-  // Footer
-  doc.setFillColor(53, 88, 102);
-  doc.rect(0, pageHeight - 16, pageWidth, 16, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.text(
-    "E MAIL : ADMIN@LK-TRONICS.COM | SALES@LK-TRONICS.COM   WEB : WWW.LK-TRONICS.COM",
-    pageWidth / 2,
-    pageHeight - 6.5,
-    { align: "center" }
-  );
 
   doc.save(`${invoice.invoiceNo}.pdf`);
 }
