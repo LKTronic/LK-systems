@@ -31,6 +31,10 @@ export default function EditInvoicePage() {
   const [preparedBy, setPreparedBy] = useState("");
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState("ISSUED");
+  const [advancePayment, setAdvancePayment] = useState<number>(0);
+  const [discountEnabled, setDiscountEnabled] = useState(false);
+  const [discountType, setDiscountType] = useState<"AMOUNT" | "PERCENT">("AMOUNT");
+  const [discountValue, setDiscountValue] = useState<number>(0);
   const [items, setItems] = useState<InvoiceItemForm[]>([]);
 
   useEffect(() => {
@@ -54,6 +58,10 @@ export default function EditInvoicePage() {
         setPreparedBy(inv.preparedBy || "");
         setNotes(inv.notes || "");
         setStatus(inv.status || "ISSUED");
+        setAdvancePayment(Number(inv.advancePayment) || 0);
+        setDiscountEnabled(Boolean(inv.discountEnabled));
+        setDiscountType(inv.discountType === "PERCENT" ? "PERCENT" : "AMOUNT");
+        setDiscountValue(Number(inv.discountValue) || 0);
         setItems(
           Array.isArray(inv.items) && inv.items.length > 0
             ? inv.items.map((it: any) => ({
@@ -72,9 +80,18 @@ export default function EditInvoicePage() {
       });
   }, [invoiceId]);
 
-  const totalAmount = items.reduce(
+  const subtotal = items.reduce(
     (sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unitPrice) || 0),
     0
+  );
+  const discountAmount = discountEnabled
+    ? discountType === "PERCENT"
+      ? (subtotal * (Number(discountValue) || 0)) / 100
+      : Number(discountValue) || 0
+    : 0;
+  const remainingAmount = Math.max(
+    0,
+    subtotal - discountAmount - (Number(advancePayment) || 0)
   );
 
   const addItem = () => {
@@ -111,6 +128,10 @@ export default function EditInvoicePage() {
           preparedBy: preparedBy.trim() || "Sales",
           notes,
           status,
+          advancePayment: Number(advancePayment) || 0,
+          discountEnabled,
+          discountType,
+          discountValue: discountEnabled ? Number(discountValue) || 0 : 0,
           items,
         }),
       });
@@ -313,14 +334,95 @@ export default function EditInvoicePage() {
             ))}
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                Advance Payment Amount (Rs)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={advancePayment}
+                onChange={(e) => setAdvancePayment(parseFloat(e.target.value) || 0)}
+                placeholder="0.00"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={discountEnabled}
+                  onChange={(e) => setDiscountEnabled(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                Enable Discount
+              </label>
+              {discountEnabled && (
+                <div className="flex gap-2">
+                  <select
+                    value={discountType}
+                    onChange={(e) =>
+                      setDiscountType(e.target.value as "AMOUNT" | "PERCENT")
+                    }
+                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                  >
+                    <option value="AMOUNT">Rs (Price)</option>
+                    <option value="PERCENT">% (Percent)</option>
+                  </select>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    value={discountValue}
+                    onChange={(e) =>
+                      setDiscountValue(parseFloat(e.target.value) || 0)
+                    }
+                    placeholder={discountType === "PERCENT" ? "e.g. 10" : "e.g. 500"}
+                    className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="flex justify-end pt-2">
-            <div className="text-right">
-              <span className="text-xs text-slate-500 uppercase font-semibold">
-                Total Amount
+            <div className="text-right space-y-1">
+              <div className="text-xs text-slate-500">
+                Total Amount: Rs{" "}
+                {subtotal.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </div>
+              {discountAmount > 0 && (
+                <div className="text-xs text-amber-500">
+                  Discount: - Rs{" "}
+                  {discountAmount.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </div>
+              )}
+              {advancePayment > 0 && (
+                <div className="text-xs text-emerald-500">
+                  Advance Payment: - Rs{" "}
+                  {advancePayment.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </div>
+              )}
+              <span className="text-xs text-slate-500 uppercase font-semibold block">
+                {discountAmount > 0 || advancePayment > 0
+                  ? "Remaining Amount"
+                  : "Total Amount"}
               </span>
               <div className="text-xl font-bold">
                 Rs{" "}
-                {totalAmount.toLocaleString("en-US", {
+                {remainingAmount.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}

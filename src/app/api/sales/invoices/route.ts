@@ -141,7 +141,16 @@ export async function POST(request: NextRequest) {
     });
 
     const subtotal = itemsData.reduce((sum: number, it: any) => sum + it.totalPrice, 0);
-    const totalAmount = subtotal;
+    const discountEnabled = Boolean(body.discountEnabled);
+    const discountType = body.discountType === "PERCENT" ? "PERCENT" : "AMOUNT";
+    const discountValue = discountEnabled ? Math.max(0, parseFloat(String(body.discountValue || 0)) || 0) : 0;
+    const discountAmount = discountEnabled
+      ? discountType === "PERCENT"
+        ? (subtotal * discountValue) / 100
+        : discountValue
+      : 0;
+    const advancePayment = Math.max(0, parseFloat(String(body.advancePayment || 0)) || 0);
+    const totalAmount = Math.max(0, subtotal - discountAmount - advancePayment);
 
     const created = await (prisma as any).invoice.create({
       data: {
@@ -162,6 +171,10 @@ export async function POST(request: NextRequest) {
             ? body.preparedBy.trim()
             : (session.user as any).name || "Sales",
         subtotal,
+        discountEnabled,
+        discountType,
+        discountValue,
+        advancePayment,
         totalAmount,
         notes:
           typeof body.notes === "string" && body.notes.trim()

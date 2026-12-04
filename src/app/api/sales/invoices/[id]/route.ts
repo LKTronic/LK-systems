@@ -75,6 +75,16 @@ export async function PATCH(
     });
 
     const subtotal = itemsData.reduce((sum: number, it: any) => sum + it.totalPrice, 0);
+    const discountEnabled = Boolean(body.discountEnabled);
+    const discountType = body.discountType === "PERCENT" ? "PERCENT" : "AMOUNT";
+    const discountValue = discountEnabled ? Math.max(0, parseFloat(String(body.discountValue || 0)) || 0) : 0;
+    const discountAmount = discountEnabled
+      ? discountType === "PERCENT"
+        ? (subtotal * discountValue) / 100
+        : discountValue
+      : 0;
+    const advancePayment = Math.max(0, parseFloat(String(body.advancePayment || 0)) || 0);
+    const totalAmount = Math.max(0, subtotal - discountAmount - advancePayment);
 
     const updated = await (prisma as any).invoice.update({
       where: { id: invoiceId },
@@ -91,10 +101,14 @@ export async function PATCH(
         ...(body.preparedBy ? { preparedBy: String(body.preparedBy).trim() } : {}),
         ...(body.notes !== undefined ? { notes: String(body.notes || "").trim() || null } : {}),
         ...(body.status ? { status: String(body.status) } : {}),
+        discountEnabled,
+        discountType,
+        discountValue,
+        advancePayment,
         ...(rawItems.length > 0
           ? {
               subtotal,
-              totalAmount: subtotal,
+              totalAmount,
               items: {
                 deleteMany: {},
                 create: itemsData,
