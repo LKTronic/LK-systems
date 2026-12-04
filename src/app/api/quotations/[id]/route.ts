@@ -132,7 +132,7 @@ export async function PUT(
       });
 
       // Update quotation with new items
-      return await tx.quotation.update({
+      const updatedQuotation = await tx.quotation.update({
         where: { id },
         data: {
           registrationNo: registrationNo !== undefined ? (registrationNo?.trim() || "P-V 00336036") : existing.registrationNo,
@@ -181,9 +181,9 @@ export async function PUT(
           await (tx as any).invoice.update({
             where: { id: inv.id },
             data: {
-              quotationRefNo: quotationNo ? quotationNo.trim() : existing.quotationNo,
-              invoiceTo: quotationTo ? quotationTo.trim() : existing.quotationTo,
-              preparedBy: preparedBy ? preparedBy.trim() : existing.preparedBy,
+              quotationRefNo: updatedQuotation.quotationNo,
+              invoiceTo: updatedQuotation.quotationTo,
+              preparedBy: updatedQuotation.preparedBy,
               subtotal: calculatedSubtotal,
               totalAmount: netTotal,
               items: {
