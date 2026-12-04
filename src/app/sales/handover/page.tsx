@@ -1,12 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
-import { FileCheck2, Plus, Trash2, Download } from "lucide-react";
+import { FileCheck2, Plus, Trash2, Download, Save, Loader2 } from "lucide-react";
 import { generateSalesHandoverPdf } from "@/lib/salesDocsPdfGenerator";
 
 const DEFAULT_ACK =
   "I hereby acknowledge that I have received and thoroughly inspected all of the goods that have been delivered. After careful examination, I am pleased to accept all of the goods as they conform to the specifications, quantities, and quality requirements outlined in the purchase agreement. By accepting these goods, I understand that any future claims regarding the condition or quality of the goods shall not be honored.";
+
+interface HandoverRecord {
+  id: number;
+  dateText: string;
+  recipientAddress: string;
+  items: string;
+  acknowledgementText: string;
+  tele: string | null;
+  regNo: string | null;
+  createdAt: string;
+  author?: { id: number; name: string | null; username: string | null };
+}
 
 export default function SalesHandoverPage() {
   const [tele, setTele] = useState("+94 76 357 31 31");
@@ -21,7 +33,28 @@ export default function SalesHandoverPage() {
   const [recipientAddress, setRecipientAddress] = useState("");
   const [items, setItems] = useState([{ description: "", quantity: "1" }]);
   const [acknowledgementText, setAcknowledgementText] = useState(DEFAULT_ACK);
-  const [generating, setGenerating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [records, setRecords] = useState<HandoverRecord[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+
+  const fetchRecords = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const res = await fetch("/api/sales/handover-letters");
+      if (res.ok) {
+        const data = await res.json();
+        setRecords(data.handoverLetters || []);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingList(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRecords();
+  }, [fetchRecords]);
 
   const addItem = () => setItems((p) => [...p, { description: "", quantity: "1" }]);
   const removeItem = (idx: number) =>
@@ -29,25 +62,53 @@ export default function SalesHandoverPage() {
   const updateItem = (idx: number, field: "description" | "quantity", val: string) =>
     setItems((p) => p.map((it, i) => (i === idx ? { ...it, [field]: val } : it)));
 
-  const handleDownload = async () => {
-    setGenerating(true);
+  const handleSave = async (downloadPdf: boolean) => {
+    setSaving(true);
     try {
-      await generateSalesHandoverPdf({
+      const payload = {
         tele,
         regNo,
         dateText,
         recipientAddress,
         items,
         acknowledgementText,
+      };
+      const res = await fetch("/api/sales/handover-letters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
+      if (res.ok) {
+        if (downloadPdf) {
+          await generateSalesHandoverPdf(payload);
+        }
+        await fetchRecords();
+      }
     } finally {
-      setGenerating(false);
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm("Delete this handover letter?")) return;
+    const res = await fetch(`/api/sales/handover-letters/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setRecords((prev) => prev.filter((r) => r.id !== id));
+    }
+  };
+
+  const parseItems = (raw: string): { description: string; quantity: string }[] => {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
   };
 
   return (
     <AppLayout title="Handover Letter">
-      <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div className="p-6 max-w-5xl mx-auto space-y-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-600/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
             <FileCheck2 className="w-5 h-5" />
@@ -57,7 +118,7 @@ export default function SalesHandoverPage() {
               Handover Letter
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Generate Goods Handover Letter PDF matching official LK Tronics template
+              Generate & save Goods Handover Letters
             </p>
           </div>
         </div>
@@ -170,17 +231,100 @@ export default function SalesHandoverPage() {
             />
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex flex-wrap justify-end gap-3 pt-2">
             <button
               type="button"
-              disabled={generating}
-              onClick={handleDownload}
+              disabled={saving}
+              onClick={() => handleSave(false)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Save
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSave(true)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold disabled:opacity-50"
             >
-              <Download className="w-4 h-4" />
-              {generating ? "Generating..." : "Download Handover Letter PDF"}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              Save & Download PDF
             </button>
           </div>
+        </div>
+
+        {/* Saved Handover Letters Table */}
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 font-semibold text-sm">
+            Saved Handover Letters
+          </div>
+          {loadingList ? (
+            <div className="p-10 flex items-center justify-center gap-2 text-slate-500 text-sm">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Loading...
+            </div>
+          ) : records.length === 0 ? (
+            <div className="p-10 text-center text-sm text-slate-500">
+              No handover letters saved yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 text-xs uppercase">
+                  <tr>
+                    <th className="px-4 py-3">#</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Recipient</th>
+                    <th className="px-4 py-3">Created By</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {records.map((rec) => (
+                    <tr key={rec.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-3 font-semibold">HL-{rec.id}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        {rec.dateText || new Date(rec.createdAt).toISOString().slice(0, 10)}
+                      </td>
+                      <td className="px-4 py-3 text-xs max-w-xs truncate">
+                        {rec.recipientAddress}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        {rec.author?.name || rec.author?.username || "Staff"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() =>
+                              generateSalesHandoverPdf({
+                                tele: rec.tele || undefined,
+                                regNo: rec.regNo || undefined,
+                                dateText: rec.dateText,
+                                recipientAddress: rec.recipientAddress,
+                                items: parseItems(rec.items),
+                                acknowledgementText: rec.acknowledgementText,
+                              })
+                            }
+                            title="Download PDF"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600"
+                          >
+                            <Download className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(rec.id)}
+                            title="Delete"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-red-600"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </AppLayout>
