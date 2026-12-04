@@ -118,17 +118,22 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   doc.setFontSize(10);
 
   const labelX = boxX + 3;
-  const valX = boxX + 35;
-  doc.text("Invoice No:", labelX, boxY + 6);
+  const colonX = boxX + 33;
+  const valX = boxX + 36;
+  doc.text("Invoice No", labelX, boxY + 6);
+  doc.text(":", colonX, boxY + 6);
   doc.text(invoice.invoiceNo, valX, boxY + 6);
 
-  doc.text("Invoice Date:", labelX, boxY + 12);
+  doc.text("Invoice Date", labelX, boxY + 12);
+  doc.text(":", colonX, boxY + 12);
   doc.text(formatDateSlash(invoice.invoiceDate), valX, boxY + 12);
 
-  doc.text("Quotation Ref No:", labelX, boxY + 18);
+  doc.text("Quotation Ref No", labelX, boxY + 18);
+  doc.text(":", colonX, boxY + 18);
   doc.text(invoice.quotationRefNo ? `[${invoice.quotationRefNo}]` : "-", valX, boxY + 18);
 
-  doc.text("Prepared by:", labelX, boxY + 24);
+  doc.text("Prepared by", labelX, boxY + 24);
+  doc.text(":", colonX, boxY + 24);
   doc.text(`[${invoice.preparedBy}]`, valX, boxY + 24);
 
   // INVOICE TO -
