@@ -169,17 +169,35 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
     invoice.subtotal !== undefined
       ? Number(invoice.subtotal)
       : invoice.items.reduce((s, it) => s + (Number(it.totalPrice) || 0), 0);
-  const discountEnabled = Boolean(invoice.discountEnabled);
   const discountType = invoice.discountType === "PERCENT" ? "PERCENT" : "AMOUNT";
-  const discountValue = discountEnabled ? Number(invoice.discountValue || 0) : 0;
+  const discountValue = Number(invoice.discountValue || 0);
   const discountAmount =
-    discountEnabled && discountValue > 0
+    discountValue > 0
       ? discountType === "PERCENT"
         ? (subtotalNum * discountValue) / 100
         : discountValue
       : 0;
+  const totalAfterDiscount = Math.max(0, subtotalNum - discountAmount);
   const advanceNum = Math.max(0, Number(invoice.advancePayment || 0));
-  const remainingNum = Math.max(0, subtotalNum - discountAmount - advanceNum);
+  const remainingNum = Math.max(0, totalAfterDiscount - advanceNum);
+
+  if (discountAmount > 0) {
+    const discLabel =
+      discountType === "PERCENT" ? `Discount (${discountValue}%)` : "Discount";
+    bodyRows.push([
+      "",
+      {
+        content: discLabel,
+        styles: { fontStyle: "bold", halign: "center", textColor: [220, 38, 38] },
+      },
+      "",
+      "",
+      {
+        content: `-(${formatMoney(discountAmount)})`,
+        styles: { fontStyle: "bold", halign: "center" },
+      },
+    ]);
+  }
 
   bodyRows.push([
     "",
@@ -187,25 +205,10 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
     "",
     "",
     {
-      content: formatMoney(subtotalNum),
+      content: formatMoney(totalAfterDiscount),
       styles: { fontStyle: "bold", halign: "center" },
     },
   ]);
-
-  if (discountAmount > 0) {
-    const discLabel =
-      discountType === "PERCENT" ? `Discount (${discountValue}%)` : "Discount";
-    bodyRows.push([
-      "",
-      { content: discLabel, styles: { fontStyle: "bold", halign: "center" } },
-      "",
-      "",
-      {
-        content: `- ${formatMoney(discountAmount)}`,
-        styles: { fontStyle: "bold", halign: "center" },
-      },
-    ]);
-  }
 
   if (advanceNum > 0) {
     bodyRows.push([
@@ -214,13 +217,10 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
       "",
       "",
       {
-        content: `- ${formatMoney(advanceNum)}`,
+        content: `-(${formatMoney(advanceNum)})`,
         styles: { fontStyle: "bold", halign: "center" },
       },
     ]);
-  }
-
-  if (discountAmount > 0 || advanceNum > 0) {
     bodyRows.push([
       "",
       { content: "Remaining Amount", styles: { fontStyle: "bold", halign: "center" } },

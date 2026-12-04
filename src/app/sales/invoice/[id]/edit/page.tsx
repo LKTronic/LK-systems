@@ -129,9 +129,9 @@ export default function EditInvoicePage() {
           notes,
           status,
           advancePayment: Number(advancePayment) || 0,
-          discountEnabled,
+          discountEnabled: (Number(discountValue) || 0) > 0,
           discountType,
-          discountValue: discountEnabled ? Number(discountValue) || 0 : 0,
+          discountValue: Number(discountValue) || 0,
           items,
         }),
       });
@@ -351,40 +351,32 @@ export default function EditInvoicePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={discountEnabled}
-                  onChange={(e) => setDiscountEnabled(e.target.checked)}
-                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                />
-                Enable Discount
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                Discount (Optional)
               </label>
-              {discountEnabled && (
-                <div className="flex gap-2">
-                  <select
-                    value={discountType}
-                    onChange={(e) =>
-                      setDiscountType(e.target.value as "AMOUNT" | "PERCENT")
-                    }
-                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-                  >
-                    <option value="AMOUNT">Rs (Price)</option>
-                    <option value="PERCENT">% (Percent)</option>
-                  </select>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    value={discountValue}
-                    onChange={(e) =>
-                      setDiscountValue(parseFloat(e.target.value) || 0)
-                    }
-                    placeholder={discountType === "PERCENT" ? "e.g. 10" : "e.g. 500"}
-                    className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-                  />
-                </div>
-              )}
+              <div className="flex gap-2">
+                <select
+                  value={discountType}
+                  onChange={(e) =>
+                    setDiscountType(e.target.value as "AMOUNT" | "PERCENT")
+                  }
+                  className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                >
+                  <option value="AMOUNT">Rs (Price)</option>
+                  <option value="PERCENT">% (Percent)</option>
+                </select>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={discountValue || ""}
+                  onChange={(e) =>
+                    setDiscountValue(parseFloat(e.target.value) || 0)
+                  }
+                  placeholder={discountType === "PERCENT" ? "0%" : "0.00"}
+                  className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
             </div>
           </div>
 
