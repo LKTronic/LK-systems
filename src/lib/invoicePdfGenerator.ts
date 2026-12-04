@@ -269,11 +269,18 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   const finalY = (doc as any).lastAutoTable?.finalY || tableStartY + 40;
 
   // Customer Notes
-  let notesY = finalY + 12;
-  if (notesY > pageHeight - 65) {
+  let notesY = finalY + 10;
+  const notesText =
+    invoice.notes?.trim() ||
+    "Goods once sold are not returnable or exchangeable unless covered under warranty.\nAny claims for defective goods must be made within 7 days of delivery.\nAs per company policy, cash refunds will not be issued under any circumstances.";
+  const noteLines = doc.splitTextToSize(notesText, pageWidth - (margin + 4) * 2);
+
+  // Authorized by & Thank you anchored at bottom of page above footer
+  const sigY = pageHeight - 46;
+  if (notesY + 10 + noteLines.length * 4.5 > sigY - 6) {
     doc.addPage();
     applyLetterhead(doc, invoice.registrationNo, bgBase64);
-    notesY = 40;
+    notesY = 65; // Cleanly below circular logo & "Services" (which ends at 59mm)
   }
 
   doc.setFont("times", "bold");
@@ -283,18 +290,7 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
 
   doc.setFont("times", "normal");
   doc.setFontSize(9.5);
-  const notesText =
-    invoice.notes?.trim() ||
-    "Goods once sold are not returnable or exchangeable unless covered under warranty.\nAny claims for defective goods must be made within 7 days of delivery.\nAs per company policy, cash refunds will not be issued under any circumstances.";
-  const noteLines = doc.splitTextToSize(notesText, pageWidth - (margin + 4) * 2);
   doc.text(noteLines, margin + 4, notesY + 7);
-
-  // Authorized by & Thank you anchored at bottom of page above footer
-  const sigY = pageHeight - 46;
-  if (notesY + 12 + noteLines.length * 4.5 > sigY - 8) {
-    doc.addPage();
-    applyLetterhead(doc, invoice.registrationNo, bgBase64);
-  }
   doc.setFont("times", "normal");
   doc.setFontSize(9.5);
   doc.text("...........................................", pageWidth - margin - 22, sigY, {
