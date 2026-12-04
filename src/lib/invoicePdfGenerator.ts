@@ -275,9 +275,9 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
     "Goods once sold are not returnable or exchangeable unless covered under warranty.\nAny claims for defective goods must be made within 7 days of delivery.\nAs per company policy, cash refunds will not be issued under any circumstances.";
   const noteLines = doc.splitTextToSize(notesText, pageWidth - (margin + 4) * 2);
 
-  // Authorized by & Thank you anchored at bottom of page above footer
-  const sigY = pageHeight - 46;
-  if (notesY + 10 + noteLines.length * 4.5 > sigY - 6) {
+  // Authorized by & Thank you anchored near bottom of page above footer
+  const sigY = pageHeight - 58;
+  if (notesY + 10 + noteLines.length * 4.5 > sigY - 8) {
     doc.addPage();
     applyLetterhead(doc, invoice.registrationNo, bgBase64);
     notesY = 65; // Cleanly below circular logo & "Services" (which ends at 59mm)
@@ -302,7 +302,9 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
 
   doc.setFont("times", "bolditalic");
   doc.setFontSize(10.5);
-  doc.text("Thank you for doing business with us!", margin + 32, sigY + 12);
+  doc.text("Thank you for doing business with us!", pageWidth / 2, sigY + 14, {
+    align: "center",
+  });
 
   doc.save(`${invoice.invoiceNo}.pdf`);
 }
