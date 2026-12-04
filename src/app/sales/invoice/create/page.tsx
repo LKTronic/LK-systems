@@ -171,7 +171,7 @@ export default function CreateInvoicePage() {
   };
 
   return (
-    <AppLayout>
+    <AppLayout title="Create Invoice">
       <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">

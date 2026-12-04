@@ -6,7 +6,7 @@ import { FileText, Receipt, ArrowRight, ShoppingBag } from "lucide-react";
 
 export default function SalesPage() {
   return (
-    <AppLayout>
+    <AppLayout title="Sales">
       <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">

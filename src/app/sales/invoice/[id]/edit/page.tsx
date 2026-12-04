@@ -132,7 +132,7 @@ export default function EditInvoicePage() {
 
   if (loading) {
     return (
-      <AppLayout>
+      <AppLayout title="Edit Invoice">
         <div className="p-12 flex items-center justify-center gap-2 text-slate-500">
           <Loader2 className="w-5 h-5 animate-spin" />
           Loading invoice...
@@ -142,7 +142,7 @@ export default function EditInvoicePage() {
   }
 
   return (
-    <AppLayout>
+    <AppLayout title={`Edit Invoice ${invoiceNo}`}>
       <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <Link
