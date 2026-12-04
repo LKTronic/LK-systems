@@ -92,12 +92,16 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   const bgBase64 = await loadImageAsBase64("/template_assets/letterhead_bg.jpg");
   applyLetterhead(doc, invoice.registrationNo, bgBase64);
 
-  // INVOICE Title flanking the circular logo
+  // INVOICE Title flanking the circular logo (matching original 20261127IN01.pdf)
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
+  doc.setFontSize(32);
+  doc.setTextColor(228, 233, 236);
+  doc.text("ICE", -1, 48);
+  doc.text("INVO", 182, 48);
+
   doc.setTextColor(142, 160, 168);
-  doc.text("INVOICE", 38, 46);
-  doc.text("INVOICE", 136, 46);
+  doc.text("INVOICE", 30, 48);
+  doc.text("INVOICE", 122, 48);
 
   // Meta Box (Top Right, cleanly below circular logo & "Services" at 59mm)
   const boxX = 114;
