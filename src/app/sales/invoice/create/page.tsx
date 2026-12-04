@@ -178,11 +178,11 @@ export default function CreateInvoicePage() {
 
       if (downloadPdf && data.invoice) {
         await generateInvoicePdf(data.invoice);
-        setSaving(false);
-        return;
       }
-
-      router.push("/sales/invoice");
+      setSaving(false);
+      if (data.invoice?.id) {
+        router.replace(`/sales/invoice/${data.invoice.id}/edit`);
+      }
     } catch (err) {
       setError("An unexpected error occurred.");
       setSaving(false);

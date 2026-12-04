@@ -143,10 +143,8 @@ export default function EditInvoicePage() {
       }
       if (downloadPdf && data.invoice) {
         await generateInvoicePdf(data.invoice);
-        setSaving(false);
-        return;
       }
-      router.push("/sales/invoice");
+      setSaving(false);
     } catch {
       setError("Failed to update invoice.");
       setSaving(false);
