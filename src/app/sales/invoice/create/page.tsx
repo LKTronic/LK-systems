@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AppLayout } from "@/components/AppLayout";
@@ -28,7 +28,7 @@ const DEFAULT_NOTES = [
   "As per company policy, cash refunds will not be issued under any circumstances.",
 ].join("\n");
 
-export default function CreateInvoicePage() {
+function CreateInvoiceContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuotationId = searchParams.get("quotationId") || "";
@@ -537,5 +537,22 @@ export default function CreateInvoicePage() {
       </div>
     </div>
     </AppLayout>
+  );
+}
+
+export default function CreateInvoicePage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout title="Create Invoice">
+          <div className="p-12 flex items-center justify-center gap-2 text-slate-500">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            Loading...
+          </div>
+        </AppLayout>
+      }
+    >
+      <CreateInvoiceContent />
+    </Suspense>
   );
 }
