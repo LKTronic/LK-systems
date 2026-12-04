@@ -185,13 +185,11 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
     const discLabel =
       discountType === "PERCENT" ? `Discount (${discountValue}%)` : "Discount";
     bodyRows.push([
-      "",
       {
         content: discLabel,
+        colSpan: 4,
         styles: { fontStyle: "bold", halign: "center", textColor: [220, 38, 38] },
       },
-      "",
-      "",
       {
         content: `-(${formatMoney(discountAmount)})`,
         styles: { fontStyle: "bold", halign: "center" },
@@ -200,10 +198,11 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   }
 
   bodyRows.push([
-    "",
-    { content: "Total Amount", styles: { fontStyle: "bold", halign: "center" } },
-    "",
-    "",
+    {
+      content: "Total Amount",
+      colSpan: 4,
+      styles: { fontStyle: "bold", halign: "center" },
+    },
     {
       content: formatMoney(totalAfterDiscount),
       styles: { fontStyle: "bold", halign: "center" },
@@ -212,20 +211,22 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
 
   if (advanceNum > 0) {
     bodyRows.push([
-      "",
-      { content: "Advance Payment", styles: { fontStyle: "bold", halign: "center" } },
-      "",
-      "",
+      {
+        content: "Advance Payment",
+        colSpan: 4,
+        styles: { fontStyle: "bold", halign: "center" },
+      },
       {
         content: `-(${formatMoney(advanceNum)})`,
         styles: { fontStyle: "bold", halign: "center" },
       },
     ]);
     bodyRows.push([
-      "",
-      { content: "Remaining Amount", styles: { fontStyle: "bold", halign: "center" } },
-      "",
-      "",
+      {
+        content: "Remaining Amount",
+        colSpan: 4,
+        styles: { fontStyle: "bold", halign: "center" },
+      },
       {
         content: formatMoney(remainingNum),
         styles: { fontStyle: "bold", halign: "center" },
