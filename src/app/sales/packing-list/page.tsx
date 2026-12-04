@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { AppLayout } from "@/components/AppLayout";
-import { PackageCheck, Plus, Trash2, Download, Save, Loader2 } from "lucide-react";
+import { PackageCheck, Plus, Search, Download, Trash2, Loader2 } from "lucide-react";
 import { generatePackingListPdf } from "@/lib/salesDocsPdfGenerator";
 
 interface PackingListRecord {
@@ -13,24 +14,20 @@ interface PackingListRecord {
 }
 
 export default function PackingListPage() {
-  const [items, setItems] = useState([{ productName: "", quantity: "01" }]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [records, setRecords] = useState<PackingListRecord[]>([]);
-  const [loadingList, setLoadingList] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   const fetchRecords = useCallback(async () => {
-    setLoadingList(true);
+    setLoading(true);
     try {
       const res = await fetch("/api/sales/packing-lists");
       if (res.ok) {
         const data = await res.json();
         setRecords(data.packingLists || []);
       }
-    } catch {
-      // ignore
     } finally {
-      setLoadingList(false);
+      setLoading(false);
     }
   }, []);
 
@@ -38,57 +35,11 @@ export default function PackingListPage() {
     fetchRecords();
   }, [fetchRecords]);
 
-  const addItem = () => setItems((p) => [...p, { productName: "", quantity: "01" }]);
-  const removeItem = (idx: number) =>
-    setItems((p) => (p.length > 1 ? p.filter((_, i) => i !== idx) : p));
-  const updateItem = (idx: number, field: "productName" | "quantity", val: string) =>
-    setItems((p) => p.map((it, i) => (i === idx ? { ...it, [field]: val } : it)));
-
-  const handleSave = async (downloadPdf: boolean) => {
-    setError("");
-    const validItems = items.filter((it) => it.productName.trim().length > 0);
-    if (validItems.length === 0) {
-      setError("Please enter at least one Product Name.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const res = await fetch("/api/sales/packing-lists", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: validItems }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Failed to save packing list.");
-        setSaving(false);
-        return;
-      }
-
-      if (downloadPdf) {
-        await generatePackingListPdf({ items: validItems });
-      }
-      setItems([{ productName: "", quantity: "01" }]);
-      await fetchRecords();
-    } catch {
-      setError("Failed to save packing list.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleDelete = async (id: number) => {
-    if (!confirm("Delete this packing list?")) return;
-    try {
-      const res = await fetch(`/api/sales/packing-lists/${id}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        setRecords((prev) => prev.filter((r) => r.id !== id));
-      }
-    } catch {
-      // ignore
+    if (!confirm(`Delete Packing List PL-${id}?`)) return;
+    const res = await fetch(`/api/sales/packing-lists/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setRecords((prev) => prev.filter((r) => r.id !== id));
     }
   };
 
@@ -101,120 +52,70 @@ export default function PackingListPage() {
     }
   };
 
+  const filtered = records.filter((rec) => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      `pl-${rec.id}`.includes(q) ||
+      rec.items.toLowerCase().includes(q) ||
+      (rec.author?.name || "").toLowerCase().includes(q)
+    );
+  });
+
   return (
     <AppLayout title="Packing List">
-      <div className="p-6 max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-600/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
-            <PackageCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Packing List
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Add products & quantities, save, and download Packing List PDF
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">
-            {error}
-          </div>
-        )}
-
-        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Products
-            </h2>
-            <button
-              type="button"
-              onClick={addItem}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Row
-            </button>
-          </div>
-
-          <div className="space-y-2.5">
-            {items.map((it, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2.5 items-center">
-                <div className="col-span-8">
-                  <input
-                    type="text"
-                    value={it.productName}
-                    onChange={(e) => updateItem(idx, "productName", e.target.value)}
-                    placeholder="Product Name"
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-                  />
-                </div>
-                <div className="col-span-3">
-                  <input
-                    type="text"
-                    value={it.quantity}
-                    onChange={(e) => updateItem(idx, "quantity", e.target.value)}
-                    placeholder="Quantity (e.g. 04)"
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-center"
-                  />
-                </div>
-                <div className="col-span-1 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => removeItem(idx)}
-                    className="p-1.5 text-slate-400 hover:text-red-500"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap justify-end gap-3 pt-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSave(false)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold disabled:opacity-50"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Save
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSave(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-50"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              Save & Download PDF
-            </button>
-          </div>
-        </div>
-
-        {/* Saved Packing Lists Table */}
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 font-semibold text-sm text-slate-900 dark:text-white">
-            Saved Packing Lists
-          </div>
-          {loadingList ? (
-            <div className="p-10 flex items-center justify-center gap-2 text-slate-500 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Loading...
+      <div className="p-6 max-w-6xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-600/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
+              <PackageCheck className="w-5 h-5" />
             </div>
-          ) : records.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500">
-              No packing lists saved yet.
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+                Packing Lists
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Create and download Packing List PDFs
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/sales/packing-list/create"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            New Packing List
+          </Link>
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by PL #, Product Name, or Created By..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+          />
+        </div>
+
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+          {loading ? (
+            <div className="p-12 flex items-center justify-center gap-2 text-slate-500">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              Loading packing lists...
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="p-12 text-center text-sm text-slate-500">
+              No packing lists found.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 text-xs uppercase">
                   <tr>
-                    <th className="px-4 py-3">#</th>
+                    <th className="px-4 py-3">PL No</th>
                     <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">Products</th>
                     <th className="px-4 py-3">Created By</th>
@@ -222,7 +123,7 @@ export default function PackingListPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {records.map((rec) => {
+                  {filtered.map((rec) => {
                     const parsed = parseItems(rec.items);
                     return (
                       <tr key={rec.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
