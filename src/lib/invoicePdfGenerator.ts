@@ -50,14 +50,19 @@ function applyLetterhead(
     }
   }
 
-  // Overlay Registration Number cleanly on the right side of the teal bar
+  // Overlay TEL & Registration Number cleanly on the right side of the teal bar
   const regNo = registrationNo?.trim() || "P-V 00336036";
   doc.setFillColor(74, 144, 152);
-  doc.rect(142, 24.3, 58, 5.2, "F");
+  doc.rect(110, 23.8, 98, 6.2, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
-  doc.text(`REG NO - ${regNo}`, 198, 28, { align: "right" });
+  doc.text(`TEL : 011 4 215 515 | REG NO - ${regNo}`, 202, 28, { align: "right" });
+
+  // Cover baked-in "QUOTATION" text on left and right of the circular logo, leaving center logo untouched
+  doc.setFillColor(255, 255, 255);
+  doc.rect(0, 31, 91, 22, "F");
+  doc.rect(119, 31, 91, 22, "F");
 }
 
 function formatMoney(val: number | string): string {
@@ -91,8 +96,8 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   doc.setTextColor(148, 163, 184);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
-  doc.text("INVOICE", 36, 47);
-  doc.text("INVOICE", 124, 47);
+  doc.text("INVOICE", 34, 46);
+  doc.text("INVOICE", 125, 46);
 
   // Meta Box (Top Right, below circular logo)
   const boxX = 114;
