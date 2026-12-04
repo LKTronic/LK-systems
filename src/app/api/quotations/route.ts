@@ -201,6 +201,62 @@ export async function POST(request: NextRequest) {
         },
       });
 
+      // Auto-create a matching Invoice for this Quotation
+      try {
+        const invDateStr = new Date(preparedDate).toISOString().slice(0, 10);
+        const datePart = invDateStr.replace(/-/g, "");
+        const prefix = `${datePart}IN`;
+        const existingInvs = await (tx as any).invoice.findMany({
+          where: { invoiceNo: { startsWith: prefix } },
+          select: { invoiceNo: true },
+          orderBy: { invoiceNo: "desc" },
+        });
+        let nextSeq = 1;
+        if (existingInvs && existingInvs.length > 0) {
+          for (const row of existingInvs) {
+            const suffix = String(row.invoiceNo).slice(prefix.length);
+            const parsed = parseInt(suffix, 10);
+            if (!isNaN(parsed) && parsed >= nextSeq) {
+              nextSeq = parsed + 1;
+            }
+          }
+        }
+        const autoInvoiceNo = `${prefix}${String(nextSeq).padStart(2, "0")}`;
+
+        await (tx as any).invoice.create({
+          data: {
+            invoiceNo: autoInvoiceNo,
+            registrationNo: quotation.registrationNo || "P-V 00336036",
+            invoiceDate: new Date(preparedDate),
+            quotationId: quotation.id,
+            quotationRefNo: quotation.quotationNo,
+            invoiceTo: quotation.quotationTo,
+            preparedBy: quotation.preparedBy,
+            subtotal: calculatedSubtotal,
+            totalAmount: calculatedSubtotal,
+            notes: [
+              "Goods once sold are not returnable or exchangeable unless covered under warranty.",
+              "Any claims for defective goods must be made within 7 days of delivery.",
+              "As per company policy, cash refunds will not be issued under any circumstances.",
+            ].join("\n"),
+            status: "DRAFT",
+            createdBy,
+            items: {
+              create: validatedItems.map((it: any) => ({
+                itemIndex: it.itemIndex,
+                productId: it.productId || null,
+                description: it.description,
+                quantity: it.quantity,
+                unitPrice: it.unitPrice,
+                totalPrice: it.totalPrice,
+              })),
+            },
+          },
+        });
+      } catch (invErr) {
+        console.warn("Auto-create invoice for quotation failed (non-fatal):", invErr);
+      }
+
       return quotation;
     });
 
