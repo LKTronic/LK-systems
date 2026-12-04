@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { AppLayout } from "@/components/AppLayout";
 import { ArrowLeft, Plus, Trash2, Save, Download, Loader2 } from "lucide-react";
 import { generateInvoicePdf } from "@/lib/invoicePdfGenerator";
 
@@ -131,15 +132,18 @@ export default function EditInvoicePage() {
 
   if (loading) {
     return (
-      <div className="p-12 flex items-center justify-center gap-2 text-slate-500">
-        <Loader2 className="w-5 h-5 animate-spin" />
-        Loading invoice...
-      </div>
+      <AppLayout>
+        <div className="p-12 flex items-center justify-center gap-2 text-slate-500">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          Loading invoice...
+        </div>
+      </AppLayout>
     );
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <AppLayout>
+      <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <Link
           href="/sales/invoice"
@@ -359,5 +363,6 @@ export default function EditInvoicePage() {
         </div>
       </div>
     </div>
+    </AppLayout>
   );
 }

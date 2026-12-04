@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { AppLayout } from "@/components/AppLayout";
 import {
   Receipt,
   Plus,
@@ -71,7 +72,8 @@ export default function SalesInvoiceListPage() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <AppLayout>
+      <div className="p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -215,5 +217,6 @@ export default function SalesInvoiceListPage() {
         )}
       </div>
     </div>
+    </AppLayout>
   );
 }
