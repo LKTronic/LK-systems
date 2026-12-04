@@ -178,6 +178,8 @@ export default function CreateInvoicePage() {
 
       if (downloadPdf && data.invoice) {
         await generateInvoicePdf(data.invoice);
+        setSaving(false);
+        return;
       }
 
       router.push("/sales/invoice");
