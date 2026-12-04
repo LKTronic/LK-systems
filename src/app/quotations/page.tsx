@@ -16,6 +16,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Pencil,
+  Receipt,
 } from "lucide-react";
 
 interface Quotation {
@@ -288,6 +289,13 @@ export default function QuotationsListPage() {
 
                       <td className="py-3.5 px-4 text-center">
                         <div className="flex items-center justify-center gap-2">
+                          <Link
+                            href={`/sales/invoice/create?quotationId=${q.id}`}
+                            title="Create Invoice from Quotation"
+                            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 rounded-md transition-colors"
+                          >
+                            <Receipt className="w-4 h-4" />
+                          </Link>
                           <Link
                             href={`/quotations/${q.id}/edit`}
                             title="Edit Quotation"

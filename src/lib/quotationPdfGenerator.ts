@@ -951,14 +951,14 @@ export async function generateQuotationPdf(
   const formattedExpDate = (data.expireDate || "").replace(/-/g, "/");
 
   const metaRows = [
-    { label: "Quotation No:", val: data.quotationNo },
-    { label: "Quotation Prepared Date:", val: formattedPrepDate },
-    { label: "Quotation Expire Date:", val: formattedExpDate },
+    { label: "Quotation No", val: data.quotationNo },
+    { label: "Quotation Prepared Date", val: formattedPrepDate },
+    { label: "Quotation Expire Date", val: formattedExpDate },
     {
-      label: "Payment Method:",
+      label: "Payment Method",
       val: formatPaymentMethodLabel(data.paymentMethod, data.advancePercent),
     },
-    { label: "Prepared by:", val: data.preparedBy || "Staff" },
+    { label: "Prepared by", val: data.preparedBy || "Staff" },
   ];
 
   let curMetaY = boxY + 5.8;
@@ -967,7 +967,8 @@ export async function generateQuotationPdf(
     doc.setFontSize(10);
     doc.setTextColor(0, 0, 0);
     doc.text(r.label, boxX + 3.5, curMetaY);
-    doc.text(String(r.val), boxX + boxW - 3.5, curMetaY, { align: "right" });
+    doc.text(":", boxX + 43.5, curMetaY);
+    doc.text(String(r.val), boxX + 46, curMetaY);
     curMetaY += 5.8;
   }
 

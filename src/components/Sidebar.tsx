@@ -17,6 +17,7 @@ import {
   FlaskConical,
   ClipboardCheck,
   Database,
+  ShoppingBag,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getEffectiveRole, clearOfflineAuthSession } from "@/lib/offlineAuth";
@@ -36,7 +37,7 @@ export function Sidebar() {
     { name: "Product", href: "/products", icon: Package },
     ...(!isShop
       ? [
-          { name: "Quotations", href: "/quotations", icon: FileText },
+          { name: "Sales", href: "/sales", icon: ShoppingBag },
           { name: "R&D", href: "/rad", icon: FlaskConical },
           { name: "Download Pending Requests", href: "/products/pending-download", icon: Download },
           { name: "Supply", href: "/supply", icon: Truck },
@@ -88,6 +89,8 @@ export function Sidebar() {
                   ? pathname === "/products" ||
                     (pathname.startsWith("/products/") &&
                       !pathname.startsWith("/products/pending-download"))
+                  : item.href === "/sales"
+                  ? pathname.startsWith("/sales") || pathname.startsWith("/quotations")
                   : item.href === "/rad"
                   ? pathname.startsWith("/rad") || pathname.startsWith("/checklist")
                   : pathname === item.href ||
@@ -115,6 +118,32 @@ export function Sidebar() {
                     <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-slate-400"}`} />
                     {item.name}
                   </Link>
+
+                  {/* Sales Submenu */}
+                  {item.href === "/sales" && (pathname.startsWith("/sales") || pathname.startsWith("/quotations")) && (
+                    <div className="pl-7 pr-1 py-1 space-y-1 border-l border-slate-800 ml-4 my-1">
+                      <Link
+                        href="/quotations"
+                        className={`block px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          pathname.startsWith("/quotations")
+                            ? "bg-indigo-950/80 text-indigo-300 font-semibold border border-indigo-800/60"
+                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                        }`}
+                      >
+                        Quotations
+                      </Link>
+                      <Link
+                        href="/sales/invoice"
+                        className={`block px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          pathname.startsWith("/sales/invoice")
+                            ? "bg-emerald-950/80 text-emerald-300 font-semibold border border-emerald-800/60"
+                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                        }`}
+                      >
+                        Invoice
+                      </Link>
+                    </div>
+                  )}
 
                   {/* R&D Submenu */}
                   {item.href === "/rad" && (pathname.startsWith("/rad") || pathname.startsWith("/checklist")) && (

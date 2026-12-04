@@ -659,7 +659,7 @@ const formatPreparedBy = (u: UserListItem) => {
     }
   };
 
-  // Download PDF (Automatically saves quotation to database first)
+  // Save & Download (Automatically saves quotation to database first)
   const handleDownloadPdf = async () => {
     if (!validateForm()) return;
 
@@ -754,7 +754,7 @@ const formatPreparedBy = (u: UserListItem) => {
               ) : (
                 <Download className="w-4 h-4" />
               )}
-              Download PDF
+              Save & Download
             </button>
           </div>
         </div>
@@ -1460,7 +1460,7 @@ const formatPreparedBy = (u: UserListItem) => {
                 ) : (
                   <Download className="w-4 h-4" />
                 )}
-                Download PDF
+                Save & Download
               </button>
               <button
                 type="button"
