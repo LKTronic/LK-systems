@@ -53,7 +53,7 @@ function applyLetterhead(
   // Overlay TEL & Registration Number cleanly on the right side of the teal bar
   const regNo = registrationNo?.trim() || "P-V 00336036";
   doc.setFillColor(74, 144, 152);
-  doc.rect(110, 23.8, 98, 6.2, "F");
+  doc.rect(110, 24.3, 98, 5.2, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
@@ -103,9 +103,9 @@ export async function generateInvoicePdf(invoice: InvoicePdfData): Promise<void>
   doc.text("INVOICE", 34, 47);
   doc.text("INVOICE", 122, 47);
 
-  // Meta Box (Top Right, below circular logo)
+  // Meta Box (Top Right, cleanly below circular logo & "Services" at 59mm)
   const boxX = 114;
-  const boxY = 56;
+  const boxY = 60;
   const boxW = pageWidth - margin - boxX + 4;
   const boxH = 26;
   doc.setFillColor(244, 247, 250);
