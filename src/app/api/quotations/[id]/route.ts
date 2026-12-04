@@ -160,6 +160,51 @@ export async function PUT(
           },
         },
       });
+
+      // Sync any linked Invoice(s) with updated Quotation details & items
+      try {
+        const linkedInvoices = await (tx as any).invoice.findMany({
+          where: { quotationId: id },
+        });
+        for (const inv of linkedInvoices) {
+          const discEnabled = Boolean(inv.discountEnabled);
+          const discType = inv.discountType === "PERCENT" ? "PERCENT" : "AMOUNT";
+          const discVal = discEnabled ? Number(inv.discountValue || 0) : 0;
+          const discAmt = discEnabled
+            ? discType === "PERCENT"
+              ? (calculatedSubtotal * discVal) / 100
+              : discVal
+            : 0;
+          const advAmt = Math.max(0, Number(inv.advancePayment || 0));
+          const netTotal = Math.max(0, calculatedSubtotal - discAmt - advAmt);
+
+          await (tx as any).invoice.update({
+            where: { id: inv.id },
+            data: {
+              quotationRefNo: quotationNo ? quotationNo.trim() : existing.quotationNo,
+              invoiceTo: quotationTo ? quotationTo.trim() : existing.quotationTo,
+              preparedBy: preparedBy ? preparedBy.trim() : existing.preparedBy,
+              subtotal: calculatedSubtotal,
+              totalAmount: netTotal,
+              items: {
+                deleteMany: {},
+                create: validatedItems.map((it: any) => ({
+                  itemIndex: it.itemIndex,
+                  productId: it.productId || null,
+                  description: it.description,
+                  quantity: it.quantity,
+                  unitPrice: it.unitPrice,
+                  totalPrice: it.totalPrice,
+                })),
+              },
+            },
+          });
+        }
+      } catch (invErr) {
+        console.warn("Failed to sync linked invoice on quotation update:", invErr);
+      }
+
+      return updatedQuotation;
     });
 
     return NextResponse.json({ quotation: updated });
@@ -195,6 +240,10 @@ export async function DELETE(
     if (!existing) {
       return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
+
+    await (prisma as any).invoice.deleteMany({
+      where: { quotationId: id },
+    });
 
     await prisma.quotation.delete({
       where: { id },
