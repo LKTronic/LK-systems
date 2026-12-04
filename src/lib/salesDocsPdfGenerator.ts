@@ -176,7 +176,6 @@ export async function generateSalesHandoverPdf(data: SalesHandoverData) {
 
   const tableY = Math.max(76, 58 + addrLines.length * 5 + 8);
   const rows: any[] = data.items.map((it) => [it.description, it.quantity]);
-  if (rows.length < 2) rows.push(["", ""]);
 
   autoTable(doc, {
     startY: tableY,
