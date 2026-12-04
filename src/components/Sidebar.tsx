@@ -142,6 +142,36 @@ export function Sidebar() {
                       >
                         Invoice
                       </Link>
+                      <Link
+                        href="/sales/packing-list"
+                        className={`block px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          pathname.startsWith("/sales/packing-list")
+                            ? "bg-teal-950/80 text-teal-300 font-semibold border border-teal-800/60"
+                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                        }`}
+                      >
+                        Packing List
+                      </Link>
+                      <Link
+                        href="/sales/handover"
+                        className={`block px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          pathname.startsWith("/sales/handover")
+                            ? "bg-amber-950/80 text-amber-300 font-semibold border border-amber-800/60"
+                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                        }`}
+                      >
+                        Handover Letter
+                      </Link>
+                      <Link
+                        href="/sales/manual-bill"
+                        className={`block px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          pathname.startsWith("/sales/manual-bill")
+                            ? "bg-cyan-950/80 text-cyan-300 font-semibold border border-cyan-800/60"
+                            : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                        }`}
+                      >
+                        Manual Bill
+                      </Link>
                     </div>
                   )}
 
