@@ -26,7 +26,6 @@ interface ManualBillRecord {
 }
 
 export default function ManualBillPage() {
-  const [tele, setTele] = useState("+94 77 806 31 31");
   const [regNo, setRegNo] = useState("Reg No - WF 19731");
   const [copyLabel, setCopyLabel] = useState("Company copy");
   const [dateText, setDateText] = useState(
@@ -83,7 +82,6 @@ export default function ManualBillPage() {
     setSaving(true);
     try {
       const payload = {
-        tele,
         regNo,
         copyLabel,
         dateText,
@@ -206,17 +204,6 @@ export default function ManualBillPage() {
                 value={copyLabel}
                 onChange={(e) => setCopyLabel(e.target.value)}
                 placeholder="Company copy"
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Tele
-              </label>
-              <input
-                type="text"
-                value={tele}
-                onChange={(e) => setTele(e.target.value)}
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
               />
             </div>

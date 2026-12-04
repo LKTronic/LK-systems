@@ -21,7 +21,6 @@ interface HandoverRecord {
 }
 
 export default function SalesHandoverPage() {
-  const [tele, setTele] = useState("+94 76 357 31 31");
   const [regNo, setRegNo] = useState("Reg No - WF19731");
   const [dateText, setDateText] = useState(
     new Date().toLocaleDateString("en-GB", {
@@ -66,7 +65,6 @@ export default function SalesHandoverPage() {
     setSaving(true);
     try {
       const payload = {
-        tele,
         regNo,
         dateText,
         recipientAddress,
@@ -124,7 +122,7 @@ export default function SalesHandoverPage() {
         </div>
 
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                 Date
@@ -133,17 +131,6 @@ export default function SalesHandoverPage() {
                 type="text"
                 value={dateText}
                 onChange={(e) => setDateText(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Tele
-              </label>
-              <input
-                type="text"
-                value={tele}
-                onChange={(e) => setTele(e.target.value)}
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
               />
             </div>
