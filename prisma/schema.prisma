@@ -25,6 +25,7 @@ model User {
   quotationsCreated Quotation[]      @relation("QuotationAuthor")
   rdQuotationsCreated RdQuotation[]    @relation("RdQuotationAuthor")
   invoicesCreated   Invoice[]        @relation("InvoiceAuthor")
+  packingListsCreated PackingList[]  @relation("PackingListAuthor")
   history           ProductHistory[]
 
   @@index([departmentId])
@@ -374,5 +375,18 @@ model InvoiceItem {
   invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   @@index([invoiceId])
+}
+
+model PackingList {
+  id        Int      @id @default(autoincrement())
+  items     String   @db.LongText // JSON array of { productName, quantity }
+  createdBy Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author    User     @relation("PackingListAuthor", fields: [createdBy], references: [id])
+
+  @@index([createdBy])
+  @@index([createdAt])
 }
 
